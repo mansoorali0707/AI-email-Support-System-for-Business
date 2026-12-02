@@ -1,0 +1,12 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+config/mailboxes.yaml
+.pytest_cache/
+celerybeat-schedule*

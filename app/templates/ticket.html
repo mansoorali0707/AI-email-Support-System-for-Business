@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}#{{ t.id }} {{ t.subject }} · Support Triage{% endblock %}
+{% block content %}
+<div class="ticket-head" {% if t.pipeline_status in ('pending', 'running') or (draft and draft.status == 'sending') %}data-autorefresh="3"{% endif %}>
+  <div>
+    <a href="/" class="muted">← Inbox</a>
+    <h1><span class="pri {{ t.priority or 'none' }}">{{ t.priority or '…' }}</span> #{{ t.id }} {{ t.subject }}</h1>
+    <div class="muted">
+      {{ t.customer_name or '' }} &lt;{{ t.customer_email }}&gt;
+      · tier <b>{{ t.customer_tier or 'unknown' }}</b>
+      · via {{ t.source }}{% if t.mailbox %} ({{ t.mailbox }}){% endif %}
+      · created {{ t.created_at|dt }}
+    </div>
+  </div>
+  <div class="head-right">
+    <span class="status {{ t.status }}">{{ t.status }}</span>
+    {% if not t.first_response_at and t.sla_due_at %}
+      <div class="{{ 'overdue-text' if is_overdue(t.sla_due_at) }}">Reply due: {{ t.sla_due_at|due_in }}</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if t.pipeline_status in ('pending', 'running') %}
+  <div class="flash info">AI pipeline is {{ t.pipeline_status }}… this page refreshes automatically.</div>
+{% elif t.pipeline_status == 'failed' %}
+  <div class="flash error">AI pipeline failed: {{ t.pipeline_error or 'unknown error' }}
+    <form method="post" action="/tickets/{{ t.id }}/reprocess" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}"><button>Retry</button>
+    </form>
+  </div>
+{% endif %}
+{% if t.status == 'needs_triage' %}
+  <div class="flash warn">Low confidence or failed classification. Check the category and team, then save.</div>
+{% endif %}
+
+<div class="cols">
+  <section class="main-col">
+    <h2>Conversation</h2>
+    {% for m in t.messages %}
+      <article class="msg {{ m.direction }}">
+        <header>
+          <b>{{ 'Customer' if m.direction == 'in' else 'Support' }}</b> · {{ m.from_email }} · {{ m.received_at|dt }}
+        </header>
+        <pre>{{ m.body_clean or m.body_text }}</pre>
+        {% if m.direction == 'in' and m.body_text and m.body_clean != m.body_text %}
+          <details><summary>Show full message (with quoted history)</summary><pre>{{ m.body_text }}</pre></details>
+        {% endif %}
+      </article>
+    {% endfor %}
+
+    <h2>Reply</h2>
+    {% if draft and draft.status == 'sending' %}
+      <div class="flash info">Sending reply…</div>
+    {% else %}
+      {% if draft and draft.status == 'send_failed' %}
+        <div class="flash error">Last send failed: {{ draft.send_error }}. Fix the problem and send again.</div>
+      {% endif %}
+      {% if draft %}
+        <p class="muted">AI draft ({{ draft.prompt_version }}, {{ draft.created_at|dt }}).
+          {% if draft.sources %}Sources: {% for sid in draft.sources %}<code>{{ sid }}</code> {% endfor %}{% else %}No KB sources used. Check facts carefully.{% endif %}
+          Review it before sending. Nothing is sent automatically.</p>
+      {% endif %}
+      <form method="post" action="/tickets/{{ t.id }}/send" class="reply">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        {% if draft %}<input type="hidden" name="draft_id" value="{{ draft.id }}">{% endif %}
+        <textarea name="text" rows="12" required>{{ (draft.final_text or draft.text) if draft else '' }}</textarea>
+        <div class="row">
+          <button class="primary">{{ 'Approve & send' if draft else 'Send reply' }}</button>
+          <span class="muted">To {{ t.customer_email }}</span>
+        </div>
+      </form>
+      <div class="row">
+        {% if draft and draft.status == 'pending' %}
+        <form method="post" action="/tickets/{{ t.id }}/drafts/{{ draft.id }}/reject" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input name="reason" placeholder="Why is the draft wrong? (helps improve prompts)">
+          <button>Reject draft</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/tickets/{{ t.id }}/regenerate" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button>{{ 'Regenerate draft' if draft else 'Generate AI draft' }}</button>
+        </form>
+      </div>
+    {% endif %}
+
+    <h2>Activity</h2>
+    <ul class="events">
+      {% for e in t.events|reverse %}
+        <li><span class="muted">{{ e.created_at|dt }}</span> <b>{{ e.type }}</b> by {{ e.actor }}
+          {% if e.data %}<code>{{ e.data|tojson }}</code>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <aside class="side-col">
+    <div class="card">
+      <h3>Triage</h3>
+      <form method="post" action="/tickets/{{ t.id }}/update" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <label>Category
+          <select name="category">{% if not t.category %}<option value="" selected>-</option>{% endif %}{% for c in categories %}<option {{ 'selected' if t.category == c }}>{{ c }}</option>{% endfor %}</select></label>
+        <label>Priority
+          <select name="priority">{% if not t.priority %}<option value="" selected>-</option>{% endif %}{% for p in levels %}<option {{ 'selected' if t.priority == p }}>{{ p }}</option>{% endfor %}</select></label>
+        <label>Team
+          <select name="team">{% if not t.team %}<option value="" selected>-</option>{% endif %}{% for tm in teams %}<option {{ 'selected' if t.team == tm }}>{{ tm }}</option>{% endfor %}</select></label>
+        <label>Assignee
+          <select name="assignee_id">
+            <option value="none" {{ 'selected' if not t.assignee_id }}>Unassigned</option>
+            {% for a in agents %}<option value="{{ a.id }}" {{ 'selected' if t.assignee_id == a.id }}>{{ a.name }} ({{ a.team }}){{ '' if a.on_shift else ' · off shift' }}</option>{% endfor %}
+          </select></label>
+        <label>Status
+          <select name="status">{% for s in statuses %}<option {{ 'selected' if t.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+        <button>Save</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>AI analysis</h3>
+      <dl>
+        <dt>Summary</dt><dd>{{ t.summary or '-' }}</dd>
+        <dt>Category</dt><dd>{{ t.category or '-' }}{% if t.subcategory %} / {{ t.subcategory }}{% endif %}
+          {% if t.confidence is not none %}({{ '%.0f'|format(t.confidence * 100) }}% confident){% endif %}</dd>
+        <dt>Sentiment</dt><dd>{{ t.sentiment or '-' }}</dd>
+        <dt>Urgency signals</dt><dd>{% for s in t.urgency_signals or [] %}<span class="tag">{{ s }}</span>{% else %}none{% endfor %}</dd>
+        <dt>Language</dt><dd>{{ t.language or '-' }}</dd>
+        <dt>Routing rule</dt><dd>{{ t.routing_rule or '-' }}</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h3>Priority score: {{ t.score if t.score is not none else '-' }}</h3>
+      <table class="mini">
+        {% for p in t.score_breakdown or [] %}<tr><td>{{ p.reason }}</td><td class="num">+{{ p.points }}</td></tr>{% endfor %}
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Extracted details</h3>
+      <dl>
+        {% for k, v in (t.entities or {}).items() %}
+          {% if v %}<dt>{{ k }}</dt><dd>{% if v is string %}{{ v }}{% else %}{{ v|join(', ') }}{% endif %}</dd>{% endif %}
+        {% endfor %}
+      </dl>
+    </div>
+
+    <div class="card">
+      <h3>Model calls</h3>
+      <table class="mini">
+        {% for c in classifications %}
+          <tr><td>{{ c.provider }}/{{ c.model }}</td><td>{{ 'ok' if c.valid else 'invalid' }}</td><td class="num">{{ c.latency_ms }} ms</td></tr>
+          {% if c.error %}<tr><td colspan="3" class="muted">{{ c.error[:200] }}</td></tr>{% endif %}
+        {% endfor %}
+      </table>
+    </div>
+  </aside>
+</div>
+{% endblock %}

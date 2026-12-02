@@ -1,0 +1,97 @@
+# Copy to config/mailboxes.yaml (git-ignored). One entry per mailbox to watch.
+# Secrets are never written here: each *_env key names an environment variable.
+#
+# Works with any provider that offers IMAP + SMTP.
+#
+# auth: password  -> username + password_env (use an app password where the provider requires one:
+#                    Gmail/Google Workspace with 2FA, Yahoo, iCloud, Zoho, Fastmail...)
+# auth: oauth2    -> XOAUTH2. Needed for Microsoft 365 / Outlook.com (basic auth is disabled there)
+#                    and recommended for Google Workspace.
+#                    grant: client_credentials  (Microsoft 365 app-only access)
+#                    grant: refresh_token       (Google, Outlook.com, others)
+#
+# Common hosts:
+#   Gmail / Workspace : imap.gmail.com:993        smtp.gmail.com:587
+#   Microsoft 365     : outlook.office365.com:993 smtp.office365.com:587
+#   Outlook.com       : outlook.office365.com:993 smtp-mail.outlook.com:587
+#   Yahoo             : imap.mail.yahoo.com:993   smtp.mail.yahoo.com:587
+#   iCloud            : imap.mail.me.com:993      smtp.mail.me.com:587
+#   Zoho              : imap.zoho.com:993         smtp.zoho.com:587
+
+mailboxes:
+  - name: support
+    address: support@example.com
+    display_name: Example Support
+    imap:
+      host: imap.gmail.com
+      port: 993
+      folder: INBOX
+      username: support@example.com
+      auth: password
+      password_env: MAILBOX_SUPPORT_PASSWORD
+    smtp:
+      host: smtp.gmail.com
+      port: 587
+      starttls: true
+      username: support@example.com
+      auth: password
+      password_env: MAILBOX_SUPPORT_PASSWORD
+
+  # Microsoft 365, app-only OAuth (register an Entra app, grant IMAP.AccessAsApp + SMTP.SendAsApp,
+  # then register the service principal in Exchange and grant mailbox access).
+  # - name: sales
+  #   address: sales@example.com
+  #   imap:
+  #     host: outlook.office365.com
+  #     port: 993
+  #     folder: INBOX
+  #     username: sales@example.com
+  #     auth: oauth2
+  #     oauth2:
+  #       grant: client_credentials
+  #       token_url: https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token
+  #       client_id: <APP_CLIENT_ID>
+  #       client_secret_env: M365_CLIENT_SECRET
+  #       scope: https://outlook.office365.com/.default
+  #   smtp:
+  #     host: smtp.office365.com
+  #     port: 587
+  #     starttls: true
+  #     username: sales@example.com
+  #     auth: oauth2
+  #     oauth2:
+  #       grant: client_credentials
+  #       token_url: https://login.microsoftonline.com/<TENANT_ID>/oauth2/v2.0/token
+  #       client_id: <APP_CLIENT_ID>
+  #       client_secret_env: M365_CLIENT_SECRET
+  #       scope: https://outlook.office365.com/.default
+
+  # Google Workspace with OAuth refresh token
+  # - name: billing
+  #   address: billing@example.com
+  #   imap:
+  #     host: imap.gmail.com
+  #     port: 993
+  #     folder: INBOX
+  #     username: billing@example.com
+  #     auth: oauth2
+  #     oauth2:
+  #       grant: refresh_token
+  #       token_url: https://oauth2.googleapis.com/token
+  #       client_id: <CLIENT_ID>.apps.googleusercontent.com
+  #       client_secret_env: GOOGLE_CLIENT_SECRET
+  #       refresh_token_env: BILLING_REFRESH_TOKEN
+  #       scope: https://mail.google.com/
+  #   smtp:
+  #     host: smtp.gmail.com
+  #     port: 587
+  #     starttls: true
+  #     username: billing@example.com
+  #     auth: oauth2
+  #     oauth2:
+  #       grant: refresh_token
+  #       token_url: https://oauth2.googleapis.com/token
+  #       client_id: <CLIENT_ID>.apps.googleusercontent.com
+  #       client_secret_env: GOOGLE_CLIENT_SECRET
+  #       refresh_token_env: BILLING_REFRESH_TOKEN
+  #       scope: https://mail.google.com/

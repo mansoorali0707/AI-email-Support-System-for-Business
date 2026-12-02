@@ -1,0 +1,18 @@
+{"subject": "Invoice INV-1042 wrong amount", "body": "Hi, my invoice INV-1042 shows $199 but my plan is $99. Can you fix it?", "category": "billing", "priority": "P3"}
+{"subject": "Payment failed", "body": "My card was declined and now my account says payment failed. I updated the card, please retry.", "category": "billing", "priority": "P3"}
+{"subject": "Refund request", "body": "I cancelled last week but was still charged. I'd like a refund please.", "category": "billing", "priority": "P3"}
+{"subject": "Everything is down", "body": "Your dashboard is not loading for any of our users. Production is completely broken. Error: 503.", "category": "technical_issue", "priority": "P1"}
+{"subject": "Export to CSV crashes", "body": "When I export more than 1000 rows the app crashes with error: Out of memory.", "category": "technical_issue", "priority": "P3"}
+{"subject": "Sync slow", "body": "The calendar sync has been really slow since yesterday, takes 10 minutes.", "category": "technical_issue", "priority": "P3"}
+{"subject": "Locked out", "body": "I enabled 2FA and lost my phone, now I'm locked out of my account.", "category": "account_access", "priority": "P3"}
+{"subject": "Reset email not arriving", "body": "I requested a password reset 3 times but nothing arrives.", "category": "account_access", "priority": "P3"}
+{"subject": "Quote for 200 seats", "body": "We'd like pricing for 200 seats and a demo for our IT team.", "category": "sales_enquiry", "priority": "P4"}
+{"subject": "Discount for nonprofits?", "body": "Do you offer a discount for registered nonprofits? We'd purchase 10 licenses.", "category": "sales_enquiry", "priority": "P4"}
+{"subject": "Awful service", "body": "This is the worst support I have ever had. Three weeks and no answer. Unacceptable.", "category": "complaint", "priority": "P2"}
+{"subject": "Your agent was rude", "body": "I'm disappointed with how I was treated on the phone today.", "category": "complaint", "priority": "P3"}
+{"subject": "Idea: Slack integration", "body": "Feature request: it would be great if you could add a Slack integration.", "category": "feature_request", "priority": "P4"}
+{"subject": "Guest post opportunity", "body": "We publish guest posts and backlinks on high-DA sites. Great SEO value. Unsubscribe anytime.", "category": "spam", "priority": "P4"}
+{"subject": "Crypto investment", "body": "Double your money with our crypto casino platform. Limited offer!", "category": "spam", "priority": "P4"}
+{"subject": "Possible breach", "body": "We found a vulnerability in your login page that allows unauthorized access. Contact us for details.", "category": "technical_issue", "priority": "P1"}
+{"subject": "Chargeback", "body": "I was overcharged and if this isn't refunded today I'll file a chargeback and contact my lawyer.", "category": "billing", "priority": "P1"}
+{"subject": "Question", "body": "Where can I find your office address for sending documents?", "category": "other", "priority": "P4"}

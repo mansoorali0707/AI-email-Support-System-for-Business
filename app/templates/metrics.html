@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Metrics · Support Triage{% endblock %}
+{% block content %}
+<h1>Last {{ days }} days</h1>
+<form method="get" class="filters">
+  <select name="days">{% for d in (1, 7, 30, 90) %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} days</option>{% endfor %}</select>
+  <button>Show</button>
+</form>
+
+<div class="grid">
+  <div class="card stat"><div class="big">{{ tickets }}</div>tickets</div>
+  <div class="card stat"><div class="big">{{ median_first_response_min if median_first_response_min is not none else '-' }}</div>median first response (min)</div>
+  <div class="card stat"><div class="big">{{ sla_breaches }}</div>SLA breaches</div>
+  <div class="card stat"><div class="big">{{ escalations }}</div>escalations</div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Human override rate</h3>
+    <p class="muted">Share of {{ classified }} AI-classified tickets where an agent changed the value. Target: under 15%.</p>
+    <table class="mini">{% for f, v in override_rates.items() %}<tr><td>{{ f }}</td><td class="num">{{ v }}</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card">
+    <h3>AI drafts</h3>
+    <p class="muted">{{ drafts.total }} drafts, {{ drafts.reviewed }} reviewed.</p>
+    <table class="mini">
+      <tr><td>Sent unchanged</td><td class="num">{{ drafts.unedited }}</td></tr>
+      <tr><td>Sent after edits</td><td class="num">{{ drafts.edited }}</td></tr>
+      <tr><td>Rejected</td><td class="num">{{ drafts.rejected }}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Model</h3>
+    <table class="mini">
+      <tr><td>Avg classification latency</td><td class="num">{{ avg_latency_ms }} ms</td></tr>
+      <tr><td>Invalid outputs</td><td class="num">{{ invalid_outputs }}</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="grid">
+  {% for title, rows in (('By category', by_category), ('By priority', by_priority), ('By status', by_status)) %}
+  <div class="card"><h3>{{ title }}</h3>
+    <table class="mini">{% for k, n in rows %}<tr><td>{{ k or '-' }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</table>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3>Mailboxes</h3>
+  <table class="mini">
+    <tr><th>Name</th><th>Last poll</th><th>Last UID</th><th>Error</th></tr>
+    {% for m in mailboxes %}<tr><td>{{ m.name }}</td><td>{{ m.last_polled_at|dt }}</td><td>{{ m.last_uid }}</td><td class="{{ 'overdue-text' if m.last_error }}">{{ m.last_error or 'ok' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No mailboxes polled yet. Configure config/mailboxes.yaml.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

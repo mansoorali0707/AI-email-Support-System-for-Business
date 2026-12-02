@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Contact us (demo)</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <div class="card login">
+    <h1>Contact us</h1>
+    <p class="muted">Demo of the public contact form. Embed the same fields on your website and
+      POST them to <code>/api/contact</code> (form-encoded or JSON).</p>
+    <form method="post" action="/api/contact" class="stack">
+      <label>Name <input name="name" required maxlength="200"></label>
+      <label>Email <input type="email" name="email" required maxlength="254"></label>
+      <label>Subject <input name="subject" maxlength="300"></label>
+      <label>Message <textarea name="message" rows="6" required minlength="5"></textarea></label>
+      <!-- Honeypot: hidden from people, filled by bots. Keep it off-screen, not display:none. -->
+      <div class="hp" aria-hidden="true">
+        <label>Website <input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <button class="primary">Send</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

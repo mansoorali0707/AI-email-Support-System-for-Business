@@ -1,0 +1,57 @@
+# Evaluated top to bottom; the first matching rule wins.
+#
+# Supported conditions (all listed conditions must match):
+#   category:        string or list
+#   priority:        string or list        (P1..P4)
+#   min_confidence:  number
+#   any_signal:      list                  (at least one urgency signal present)
+#   customer_tier:   string or list
+#   product:         string or list        (case-insensitive, from extracted entities)
+#   has_account_owner: true|false
+#
+# Actions:
+#   team:     team name (agents.team)
+#   assign:   round_robin | least_loaded | account_owner | none
+#   status:   optional status override (e.g. spam)
+#   notify:   optional list: slack, pagerduty
+
+rules:
+  - name: spam
+    when: { category: spam, min_confidence: 0.9 }
+    then: { team: none, assign: none, status: spam }
+
+  - name: p1-on-call
+    when: { priority: P1 }
+    then: { team: oncall, assign: least_loaded, notify: [slack, pagerduty] }
+
+  - name: security
+    when: { any_signal: [security] }
+    then: { team: security, assign: least_loaded, notify: [slack] }
+
+  - name: sales-with-owner
+    when: { category: sales_enquiry, has_account_owner: true }
+    then: { team: sales, assign: account_owner }
+
+  - name: sales
+    when: { category: sales_enquiry }
+    then: { team: sales, assign: round_robin }
+
+  - name: billing
+    when: { category: billing }
+    then: { team: billing, assign: least_loaded }
+
+  - name: access
+    when: { category: account_access }
+    then: { team: support, assign: least_loaded }
+
+  - name: technical
+    when: { category: technical_issue }
+    then: { team: tech, assign: least_loaded }
+
+  - name: complaint
+    when: { category: complaint }
+    then: { team: cx, assign: least_loaded, notify: [slack] }
+
+  - name: fallback
+    when: {}
+    then: { team: support, assign: round_robin }

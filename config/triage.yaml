@@ -1,0 +1,78 @@
+# Taxonomy, priority scoring and SLA settings.
+# Edit and restart the app/worker to apply. Every change is versioned in git.
+
+categories:
+  billing: "Invoices, charges, refunds, payment failures, plan changes"
+  technical_issue: "Bugs, errors, outages, integrations not working, performance"
+  account_access: "Login problems, password reset, 2FA, locked accounts"
+  sales_enquiry: "Pricing questions, demos, quotes, new purchases, upgrades for new needs"
+  complaint: "Dissatisfaction with service, staff or product, not mainly a fix request"
+  feature_request: "Suggestions or requests for new functionality"
+  spam: "Unsolicited marketing, phishing, SEO offers, irrelevant mass mail"
+  other: "Anything that fits none of the above"
+
+urgency_signals:
+  outage: "Service down or unusable for the customer"
+  security: "Possible breach, compromised account, vulnerability report"
+  legal_threat: "Mentions lawyers, lawsuit, regulator, chargeback dispute"
+  churn_threat: "Threatens to cancel or move to a competitor"
+  deadline: "A specific near-term deadline is at stake"
+  payment_failed: "Payment failed or customer was charged incorrectly"
+  data_loss: "Customer lost data"
+
+priority:
+  base:            # starting score per category
+    technical_issue: 25
+    account_access: 25
+    billing: 20
+    complaint: 20
+    sales_enquiry: 15
+    feature_request: 5
+    other: 10
+    spam: 0
+  signals:         # added once per signal present
+    outage: 30
+    security: 30
+    data_loss: 30
+    legal_threat: 25
+    churn_threat: 20
+    payment_failed: 15
+    deadline: 10
+  sentiment:
+    very_negative: 15
+    negative: 8
+    neutral: 0
+    positive: 0
+  tier:
+    enterprise: 20
+    pro: 10
+    free: 0
+  repeat_contact_points: 10       # customer wrote again on an open ticket
+  repeat_contact_window_hours: 72
+  thresholds:                     # first match from the top wins
+    P1: 70
+    P2: 50
+    P3: 25
+    P4: 0
+
+# Minutes until first response is due, per priority.
+sla_minutes:
+  P1: 15
+  P2: 120
+  P3: 480
+  P4: 1440
+
+escalation:
+  # Signals that page on-call immediately regardless of score.
+  immediate_signals: [security, legal_threat, outage, data_loss]
+  # VIP + negative sentiment also escalates immediately.
+  vip_tiers: [enterprise]
+  vip_sentiments: [negative, very_negative]
+  # Max times an overdue ticket gets bumped one priority level.
+  max_sla_bumps: 2
+
+drafting:
+  # No AI draft for these; a human writes the reply.
+  skip_categories: [spam]
+  skip_signals: [security, legal_threat]
+  kb_top_k: 3

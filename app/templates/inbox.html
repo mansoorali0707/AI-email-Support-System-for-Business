@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Inbox · Support Triage{% endblock %}
+{% block content %}
+<form class="filters" method="get" action="/">
+  <select name="status">
+    <option value="active" {{ 'selected' if filters.status == 'active' }}>Active ({{ counts.get('new',0) + counts.get('needs_triage',0) + counts.get('open',0) + counts.get('pending_review',0) }})</option>
+    {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }} ({{ counts.get(s, 0) }})</option>{% endfor %}
+    <option value="all" {{ 'selected' if filters.status == 'all' }}>all</option>
+  </select>
+  <select name="priority"><option value="">Any priority</option>{% for p in levels %}<option {{ 'selected' if filters.priority == p }}>{{ p }}</option>{% endfor %}</select>
+  <select name="category"><option value="">Any category</option>{% for c in categories %}<option {{ 'selected' if filters.category == c }}>{{ c }}</option>{% endfor %}</select>
+  <select name="team"><option value="">Any team</option>{% for tm in teams %}<option {{ 'selected' if filters.team == tm }}>{{ tm }}</option>{% endfor %}</select>
+  <label class="check"><input type="checkbox" name="mine" value="true" {{ 'checked' if filters.mine }}> Mine</label>
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Search subject, email, summary">
+  <button>Filter</button>
+</form>
+
+<table class="tickets">
+  <thead><tr><th>Pri</th><th>#</th><th>Subject / summary</th><th>Customer</th><th>Category</th><th>Status</th><th>Team / assignee</th><th>SLA</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr class="{{ 'overdue' if is_overdue(t.sla_due_at) and not t.first_response_at }}">
+      <td><span class="pri {{ t.priority or 'none' }}">{{ t.priority or '…' }}</span></td>
+      <td><a href="/tickets/{{ t.id }}">{{ t.id }}</a></td>
+      <td><a href="/tickets/{{ t.id }}"><strong>{{ t.subject }}</strong></a>
+          <div class="muted">{{ t.summary or ('AI pipeline ' ~ t.pipeline_status) }}</div></td>
+      <td>{{ t.customer_name or '' }}<div class="muted">{{ t.customer_email }}{% if t.customer_tier and t.customer_tier != 'free' %} · <b>{{ t.customer_tier }}</b>{% endif %}</div></td>
+      <td>{{ t.category or '-' }}{% if t.confidence is not none %}<div class="muted">{{ '%.0f'|format(t.confidence * 100) }}%</div>{% endif %}</td>
+      <td><span class="status {{ t.status }}">{{ t.status }}</span></td>
+      <td>{{ t.team or '-' }}<div class="muted">{{ t.assignee.name if t.assignee else 'unassigned' }}</div></td>
+      <td>{{ t.sla_due_at|due_in if not t.first_response_at else 'replied' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="empty">No tickets match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
